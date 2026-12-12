@@ -107,6 +107,7 @@ export function createApp(opts: { frontendOrigin: string }) {
     }
     if (err instanceof adaption.AdaptionError) {
       if (err.status === 404) res.status(404).json({ error: 'Dataset not found.' });
+      else if (err.status === 504) res.status(504).json({ error: 'Adaption is taking too long to import the file. Please try again.' });
       else if (err.status === 429) res.status(429).json({ error: 'Adaption is rate limiting requests. Try again shortly.' });
       else res.status(502).json({ error: 'The Adaption service returned an error. Please try again.' });
       return;

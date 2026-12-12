@@ -44,6 +44,12 @@ console.log('\nPUT upload ->', put.status);
 if (!put.ok) console.log(await put.text());
 
 await call('POST', `/api/v1/datasets/${id}/upload/complete`, { file_size_bytes: Buffer.byteLength(body) });
+for (let i = 0; i < 40; i++) {
+  const s = await call('GET', `/api/v1/datasets/${id}/status`);
+  if (s.status === 'failed') throw new Error('Import failed - paste this output to Claude');
+  if (s.row_count !== null && s.row_count !== undefined) break;
+  await sleep(2000);
+}
 await call('POST', `/api/v1/datasets/${id}/run`, { estimate: true, column_mapping: { prompt: 'instruction', completion: 'response' } });
 await call('POST', `/api/v1/datasets/${id}/run`, {
   column_mapping: { prompt: 'instruction', completion: 'response' },

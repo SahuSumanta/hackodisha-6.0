@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import type { Row } from './diff';
 
-export interface Session { datasetId: string; fileName: string; rows: Row[]; promptCol: string; completionCol: string | null }
+export interface Session { datasetId: string; fileName: string; rows: Row[]; promptCol: string; completionCol: string | null; estimatedMinutes?: number; startedAt?: number }
 
 @Injectable({ providedIn: 'root' })
 export class SessionService {

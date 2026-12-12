@@ -25,7 +25,14 @@ describe('adaptionClient', () => {
       json({ dataset_id: 'd1', status: 'running', progress: { percent: 40, processed_rows: 4, total_rows: 10 } }),
     );
     const s = await getStatus('d1');
-    expect(s).toEqual({ state: 'running', percent: 40, processedRows: 4, totalRows: 10, message: undefined });
+    expect(s).toEqual({ state: 'running', percent: 40, processedRows: 4, totalRows: 10, rowCount: null, message: undefined });
+  });
+
+  it('passes through the awaiting_input state Adaption reports after import', async () => {
+    fetchMock.mockResolvedValue(json({ dataset_id: 'd1', status: 'awaiting_input', row_count: 8, progress: null, error_data: null }));
+    const s = await getStatus('d1');
+    expect(s.state).toBe('awaiting_input');
+    expect(s.rowCount).toBe(8);
   });
 
   it('sends the bearer key', async () => {
@@ -67,14 +74,19 @@ describe('adaptionClient', () => {
     expect((await getEvaluation('d1')).quality).toBeNull();
   });
 
-  it('uploadDataset creates, PUTs the bytes, then completes', async () => {
+  const uploadMocks = () =>
     fetchMock
       .mockResolvedValueOnce(json({ dataset_id: 'd9', status: 'pending', upload_instructions: { method: 'PUT', url: 'https://s3.example/up', s3_key: 'k' } }))
       .mockResolvedValueOnce(new Response(null, { status: 200 }))
       .mockResolvedValueOnce(json({ dataset_id: 'd9', status: 'pending' }));
-    const out = await uploadDataset(Buffer.from('{"a":1}\n'), 'my data.jsonl');
+
+  it('uploadDataset creates, PUTs the bytes, completes, then waits for the import row count', async () => {
+    uploadMocks()
+      .mockResolvedValueOnce(json({ dataset_id: 'd9', status: 'pending', row_count: null, progress: null }))
+      .mockResolvedValueOnce(json({ dataset_id: 'd9', status: 'pending', row_count: 8, progress: null }));
+    const out = await uploadDataset(Buffer.from('{"a":1}\n'), 'my data.jsonl', { pollMs: 1, timeoutMs: 1000 });
     expect(out).toEqual({ datasetId: 'd9' });
-    const [create, put, complete] = fetchMock.mock.calls;
+    const [create, put, complete, st1, st2] = fetchMock.mock.calls;
     expect(String(create[0])).toBe('https://api.prod.adaptionlabs.ai/api/v1/datasets');
     expect(JSON.parse((create[1] as RequestInit).body as string)).toEqual({
       source: { type: 'file', file_format: 'jsonl', name: 'my data.jsonl' },
@@ -83,6 +95,20 @@ describe('adaptionClient', () => {
     expect((put[1] as RequestInit).method).toBe('PUT');
     expect(String(complete[0])).toBe('https://api.prod.adaptionlabs.ai/api/v1/datasets/d9/upload/complete');
     expect(JSON.parse((complete[1] as RequestInit).body as string)).toEqual({ file_size_bytes: 8 });
+    expect(String(st1[0])).toContain('/api/v1/datasets/d9/status');
+    expect(String(st2[0])).toContain('/api/v1/datasets/d9/status');
+    expect(fetchMock).toHaveBeenCalledTimes(5);
+  });
+
+  it('uploadDataset throws when the import fails', async () => {
+    uploadMocks().mockResolvedValueOnce(json({ dataset_id: 'd9', status: 'failed', row_count: null, error_data: { message: 'bad file' } }));
+    await expect(uploadDataset(Buffer.from('x'), 'a.csv', { pollMs: 1, timeoutMs: 1000 })).rejects.toMatchObject({ name: 'AdaptionError', status: 502 });
+  });
+
+  it('uploadDataset times out if the import never produces a row count', async () => {
+    uploadMocks();
+    fetchMock.mockImplementation(() => Promise.resolve(json({ dataset_id: 'd9', status: 'pending', row_count: null, progress: null })));
+    await expect(uploadDataset(Buffer.from('x'), 'a.csv', { pollMs: 1, timeoutMs: 20 })).rejects.toMatchObject({ name: 'AdaptionError', status: 504 });
   });
 
   it('uploadDataset fails clearly when the S3 PUT fails', async () => {

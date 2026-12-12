@@ -5,7 +5,7 @@ import { randomUUID } from 'node:crypto';
 const BASE = 'https://api.prod.adaptionlabs.ai';
 
 export type FileFormat = 'csv' | 'json' | 'jsonl' | 'parquet';
-export type RunState = 'pending' | 'running' | 'succeeded' | 'failed';
+export type RunState = 'pending' | 'awaiting_input' | 'running' | 'succeeded' | 'failed';
 export type EvalStatus = RunState | 'skipped';
 
 export class AdaptionError extends Error {
@@ -20,6 +20,7 @@ export interface Status {
   percent: number | null;
   processedRows: number | null;
   totalRows: number | null;
+  rowCount: number | null;
   message?: string;
 }
 
@@ -59,7 +60,25 @@ export function formatFromFilename(filename: string): FileFormat {
   throw new AdaptionError(400, `Unsupported file type: .${ext}`);
 }
 
-export async function uploadDataset(file: Buffer, filename: string): Promise<{ datasetId: string }> {
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** Adaption imports uploaded files in the background; a run is rejected (409) until row_count is populated. */
+async function waitForImport(datasetId: string, pollMs: number, timeoutMs: number): Promise<void> {
+  const deadline = Date.now() + timeoutMs;
+  for (;;) {
+    const s = await getStatus(datasetId);
+    if (s.state === 'failed') throw new AdaptionError(502, s.message ?? 'Adaption could not import the file');
+    if (s.rowCount !== null) return;
+    if (Date.now() >= deadline) throw new AdaptionError(504, 'Timed out waiting for Adaption to import the file');
+    await sleep(pollMs);
+  }
+}
+
+export async function uploadDataset(
+  file: Buffer,
+  filename: string,
+  opts: { pollMs?: number; timeoutMs?: number } = {},
+): Promise<{ datasetId: string }> {
   const created = (await (
     await request('POST', '/api/v1/datasets', {
       source: { type: 'file', file_format: formatFromFilename(filename), name: filename },
@@ -75,6 +94,7 @@ export async function uploadDataset(file: Buffer, filename: string): Promise<{ d
   await request('POST', `/api/v1/datasets/${created.dataset_id}/upload/complete`, {
     file_size_bytes: file.byteLength,
   });
+  await waitForImport(created.dataset_id, opts.pollMs ?? 2000, opts.timeoutMs ?? 90_000);
   return { datasetId: created.dataset_id };
 }
 
@@ -95,6 +115,7 @@ export async function getStatus(datasetId: string): Promise<Status> {
   const s = (await (await request('GET', `/api/v1/datasets/${datasetId}/status`)).json()) as {
     status: RunState;
     progress?: { percent: number; processed_rows: number; total_rows: number } | null;
+    row_count?: number | null;
     error_data?: { message?: string } | null;
   };
   return {
@@ -102,6 +123,7 @@ export async function getStatus(datasetId: string): Promise<Status> {
     percent: s.progress?.percent ?? null,
     processedRows: s.progress?.processed_rows ?? null,
     totalRows: s.progress?.total_rows ?? null,
+    rowCount: s.row_count ?? null,
     message: s.error_data?.message,
   };
 }

@@ -1,0 +1,12 @@
+# Netlify: set "Base directory" to web and add the environment variable API_URL (your Render API URL, no trailing slash).
+[build]
+  command = "test -n \"$API_URL\" && npm install && npx ng build && printf \"window.TUNEKIT_API='%s/api';\\n\" \"$API_URL\" > dist/web/browser/config.js"
+  publish = "dist/web/browser"
+
+[build.environment]
+  NODE_VERSION = "20"
+
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200

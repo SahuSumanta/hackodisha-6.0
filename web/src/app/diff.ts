@@ -85,3 +85,20 @@ export function summarize(items: DiffItem[]): DiffSummary {
   }
   return s;
 }
+
+/**
+ * Adaption's output keeps the original columns and adds `enhanced_prompt` / `enhanced_completion`.
+ * Replaces each adapted row with what the user should see: the enhanced value when present, else the original.
+ */
+export function showEnhanced(items: DiffItem[], promptCol: string, completionCol: string): DiffItem[] {
+  return items.map((it) => {
+    if (!it.after) return it;
+    const a = it.after;
+    const shown: Row = { ...a };
+    if (a['enhanced_prompt']) shown[promptCol] = a['enhanced_prompt'];
+    if (a['enhanced_completion']) shown[completionCol] = a['enhanced_completion'];
+    delete shown['enhanced_prompt'];
+    delete shown['enhanced_completion'];
+    return { ...it, after: shown, changed: it.before ? !sameRow(it.before, shown) : true };
+  });
+}

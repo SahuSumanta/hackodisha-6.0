@@ -77,3 +77,35 @@ describe('parseRows', () => {
     expect(parseRows('a.jsonl', 'not json')).toEqual([]);
   });
 });
+
+import { showEnhanced } from '../src/app/diff';
+
+describe('showEnhanced (real Adaption output keeps originals and adds enhanced_* columns)', () => {
+  const before = [{ instruction: 'Explain HTTP 404', response: 'not found' }];
+  const raw = [{ instruction: 'Explain HTTP 404', response: 'not found', enhanced_prompt: '', enhanced_completion: '404 means the resource is missing.' }];
+
+  it('shows the enhanced completion as the adapted answer and marks the row changed', () => {
+    const items = showEnhanced(diffRows(before, raw, 'instruction'), 'instruction', 'response');
+    expect(items[0].after).toEqual({ instruction: 'Explain HTTP 404', response: '404 means the resource is missing.' });
+    expect(items[0].changed).toBe(true);
+  });
+
+  it('uses the enhanced prompt when present', () => {
+    const r = [{ ...raw[0], enhanced_prompt: 'What does HTTP status 404 mean?' }];
+    const items = showEnhanced(diffRows(before, r, 'instruction'), 'instruction', 'response');
+    expect(items[0].after?.instruction).toBe('What does HTTP status 404 mean?');
+  });
+
+  it('falls back to the original when enhanced fields are empty, leaving the row unchanged', () => {
+    const r = [{ instruction: 'Explain HTTP 404', response: 'not found', enhanced_prompt: '', enhanced_completion: '' }];
+    const items = showEnhanced(diffRows(before, r, 'instruction'), 'instruction', 'response');
+    expect(items[0].changed).toBe(false);
+  });
+
+  it('leaves removed rows (after = null) alone and handles outputs with no enhanced columns', () => {
+    const plain = [{ instruction: 'Explain HTTP 404', response: 'x' }];
+    const items = showEnhanced(diffRows(before, plain, 'instruction'), 'instruction', 'response');
+    expect(items[0].after?.response).toBe('x');
+    expect(showEnhanced([{ index: 0, before: before[0], after: null, changed: true }], 'instruction', 'response')[0].after).toBeNull();
+  });
+});
