@@ -41,7 +41,7 @@ const COMPLETION_HINTS = ['response', 'completion', 'answer', 'output', 'reply']
       } @else {
         <div class="filehead">
           <div>
-            <h3>{{ file()!.name }}</h3>
+            <h2>{{ file()!.name }}</h2>
             <span class="muted">{{ rows().length }} rows found</span>
           </div>
           <button class="btn ghost" (click)="reset()" [disabled]="busy()">Choose another file</button>
@@ -90,7 +90,7 @@ const COMPLETION_HINTS = ['response', 'completion', 'answer', 'output', 'reply']
     .alts { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-top: 18px; }
     .small { font-size: 13px; }
     .filehead { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 20px; align-items: center; }
-    .filehead h3 { font-size: 22px; margin-bottom: 2px; }
+    .filehead h2 { font-size: 22px; margin-bottom: 2px; }
     .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px; }
     select { width: 100%; }
     .preview { background: var(--bg); border-radius: 6px; padding: 12px 14px; margin-bottom: 20px; overflow: hidden; }
