@@ -1,7 +1,7 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ApiService, EvaluationDto, errorMessage } from './api.service';
-import { DiffItem, Row, diffRows } from './diff';
+import { DiffItem, Row, diffRows, summarize } from './diff';
 import { parseRows } from './parse';
 import { SessionService } from './session.service';
 
@@ -49,6 +49,9 @@ import { SessionService } from './session.service';
         <h2>Row by row</h2>
         <label class="toggle"><input type="checkbox" [checked]="onlyChanged()" (change)="onlyChanged.set($any($event.target).checked)" /> Only changed rows ({{ changedCount() }} of {{ items().length }})</label>
       </div>
+      @if (hasBefore() && items().length) {
+        <p class="sumline"><strong>{{ summary().rewritten }}</strong> rewritten · <strong>{{ summary().removed }}</strong> removed · <strong>{{ summary().added }}</strong> added · <strong>{{ summary().unchanged }}</strong> unchanged</p>
+      }
       @if (!hasBefore()) { <p class="muted">Original rows aren't available in this browser session, so only the improved dataset is shown.</p> }
       @if (loadingRows()) { <p class="muted">Loading rows…</p> }
       <div class="rows">
@@ -87,6 +90,7 @@ import { SessionService } from './session.service';
     .small { font-size: 12px; }
     .thead { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; gap: 12px; flex-wrap: wrap; }
     .toggle { text-transform: none; letter-spacing: 0; font-size: 14px; display: flex; gap: 8px; align-items: center; margin: 0; cursor: pointer; }
+    .sumline { margin: 0 0 14px; color: var(--muted); }
     .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
     .pair .side { border-radius: 10px; padding: 12px 14px; border: 1px solid var(--line); }
     .pair .before { background: var(--bad-soft); border-color: #ebc3b8; }
@@ -113,6 +117,7 @@ export class ResultsComponent implements OnInit {
   onlyChanged = signal(true);
   error = signal('');
 
+  summary = () => summarize(this.items());
   quality = () => this.evaluation()?.quality ?? null;
   changedCount = () => this.items().filter((i) => i.changed).length;
   visible = () => (this.onlyChanged() ? this.items().filter((i) => i.changed) : this.items());
