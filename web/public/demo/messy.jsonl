@@ -1,0 +1,36 @@
+{"instruction": "Explain CSS flexbox", "response": "Flexbox is a one-dimensional layout model that distributes space and aligns items in a row or column."}
+{"instruction": "code", "response": "ok"}
+{"instruction": "What is Big O notation?", "response": "A way to describe how an algorithm's time or space grows with input size."}
+{"instruction": "what is a hash map", "response": "A data structure that stores key-value pairs and finds values in roughly constant time."}
+{"instruction": "what is typescript", "response": "A typed superset of JavaScript that compiles to plain JavaScript."}
+{"instruction": "What is a Promise?", "response": "An object representing the eventual result of an asynchronous operation."}
+{"instruction": "What is SQL injection?", "response": "An attack where untrusted input iz executed as part of a SQL query."}
+{"instruction": "What is recursion?", "response": "When a function calls itself with a smaller input until it reaches a base case."}
+{"instruction": "Difference between let and const?", "response": "let allows reassignment, const does not, though a const object can still be mutated."}
+{"instruction": "What is Docker?", "response": "A tool that packages an app and its dependencies into a portable container."}
+{"instruction": "What is an HTTP 404?", "response": "The server could not find teh requested resource."}
+{"instruction": "Difference between let and const?", "response": "let allows reassignment, const does not, though a const object can still be mutated."}
+{"instruction": "WHAT IS AN HTTP 404?", "response": "The server could not find the requested resource."}
+{"instruction": "Explain Angular signals", "response": "its a thing for coding"}
+{"instruction": "what is a rest api", "response": "An API style that uses HTTP methods like GET and POST to work with resources identified by URLs."}
+{"instruction": "What is a REST API?", "response": "An API style that uses HTTP methods like GET and POST to work with resources identified by URLs."}
+{"instruction": "What is CI/CD?", "response": "Automation that builds, tests and deploys code whenever changes are pushed."}
+{"instruction": "What is CORS?", "response": ""}
+{"instruction": "What is a closure in JavaScript?", "response": "A function that remembers variables from the scope where it was created, even after that scope has finished."}
+{"instruction": "What does git rebase do?", "response": "It replays your commits on top of another base commit, creating a linear history."}
+{"instruction": "WHAT IS DEPENDENCY INJECTION?", "response": "A pattern where a class receives its dependencies from outside instead of creating them itself."}
+{"instruction": "help", "response": "sure"}
+{"instruction": "What is a race condition?", "response": "yes"}
+{"instruction": "Explain CSS flexbox", "response": "Flexbox iz a one-dimensional layout model that distributes space and aligns items in a row or column."}
+{"instruction": "WHAT IS A PROMISE?", "response": "An object representing the eventual result of an asynchronous operation."}
+{"instruction": "What is an index in a database?", "response": ""}
+{"instruction": "EXPLAIN ANGULAR SIGNALS", "response": "Signals are reactive values that notify consumers when they change, enabling fine-grained updates."}
+{"instruction": "What is dependency injection?", "response": ""}
+{"instruction": "what is js", "response": "a language"}
+{"instruction": "tell me", "response": "about what?"}
+{"instruction": "explain api", "response": "it connects stuff"}
+{"instruction": "what is docker", "response": "A tool that packages an app and its dependencies into a portable container."}
+{"instruction": "What does git rebase do?", "response": ""}
+{"instruction": "What is a JWT?", "response": "yes"}
+{"instruction": "how to fix bug", "response": "debug it"}
+{"instruction": "What is a closure in JavaScript?", "response": "idk, google it"}
